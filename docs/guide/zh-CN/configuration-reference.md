@@ -19,6 +19,8 @@
 | `OPENAI_COMPATIBLE_FALLBACK_MODELS` | 逗号分隔。主模型不可用时按顺序往下试。 | `csv` | 未设置 |
 | `OPENAI_COMPATIBLE_API_MODE` | 大多数服务用 chat-completions。 | `chat-completions, responses` | `chat-completions` |
 | `OPENAI_COMPATIBLE_STREAM` | 部分服务只在流式下才肯长时间思考。 | `bool` | `false` |
+| `OPENAI_COMPATIBLE_SEARCH_TOOLS` | 仅 Responses 搜索可选启用 web_search；留空关闭。摘要不使用工具。 | `, web_search` | 未设置 |
+| `OPENAI_COMPATIBLE_SEARCH_TOOL_CHOICE` | auto 由模型决定，required 要求调用搜索工具；仅工具开启时生效。 | `auto, required` | `auto` |
 | `XAI_ENABLED` | 禁用后保留配置，不再发起请求。保存更改后生效。 | `bool` | `true` |
 | `OPENAI_COMPATIBLE_ENABLED` | 禁用后保留配置，不再发起请求。保存更改后生效。 | `bool` | `true` |
 

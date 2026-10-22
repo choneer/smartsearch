@@ -19,6 +19,8 @@ Generated from current configuration metadata. Active keys appear below. Retired
 | `OPENAI_COMPATIBLE_FALLBACK_MODELS` | Comma separated. Tried in order when the main model is unavailable. | `csv` | Not set |
 | `OPENAI_COMPATIBLE_API_MODE` | Most services want chat-completions. | `chat-completions, responses` | `chat-completions` |
 | `OPENAI_COMPATIBLE_STREAM` | Some services only think for long under streaming. | `bool` | `false` |
+| `OPENAI_COMPATIBLE_SEARCH_TOOLS` | Opt in to web_search for Responses search only. Empty disables tools; synthesis stays tool-free. | `, web_search` | Not set |
+| `OPENAI_COMPATIBLE_SEARCH_TOOL_CHOICE` | auto lets the model decide; required requires a search tool call. Only used when tools are enabled. | `auto, required` | `auto` |
 | `XAI_ENABLED` | Disabling keeps the configuration and stops requests. Takes effect after saving changes. | `bool` | `true` |
 | `OPENAI_COMPATIBLE_ENABLED` | Disabling keeps the configuration and stops requests. Takes effect after saving changes. | `bool` | `true` |
 

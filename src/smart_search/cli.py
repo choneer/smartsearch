@@ -2321,6 +2321,8 @@ def _run_advanced_setup_prompts(values: dict[str, str], current: dict[str, str],
         ("OPENAI_COMPATIBLE_FALLBACK_MODELS", "OpenAI-compatible fallback models (comma-separated)", True),
         ("OPENAI_COMPATIBLE_API_MODE", "OpenAI-compatible API mode (chat-completions/responses)", True),
         ("OPENAI_COMPATIBLE_STREAM", "OpenAI-compatible stream mode (true/false)", True),
+        ("OPENAI_COMPATIBLE_SEARCH_TOOLS", "Responses search tools (empty/web_search)", True),
+        ("OPENAI_COMPATIBLE_SEARCH_TOOL_CHOICE", "Search tool choice (auto/required)", True),
         ("SMART_SEARCH_JEV_SYNTHESIS_API_URL", "JEV synthesis API URL", True),
         ("SMART_SEARCH_JEV_SYNTHESIS_API_KEY", "JEV synthesis API key", True),
         ("SMART_SEARCH_JEV_SYNTHESIS_MODEL", "JEV synthesis model", True),
@@ -2748,6 +2750,8 @@ def _run_setup(args: argparse.Namespace) -> int:
         "OPENAI_COMPATIBLE_FALLBACK_MODELS": args.openai_compatible_fallback_models,
         "OPENAI_COMPATIBLE_API_MODE": args.openai_compatible_api_mode,
         "OPENAI_COMPATIBLE_STREAM": args.openai_compatible_stream,
+        "OPENAI_COMPATIBLE_SEARCH_TOOLS": args.openai_compatible_search_tools,
+        "OPENAI_COMPATIBLE_SEARCH_TOOL_CHOICE": args.openai_compatible_search_tool_choice,
         "SMART_SEARCH_JEV_SYNTHESIS_API_URL": args.jev_synthesis_api_url,
         "SMART_SEARCH_JEV_SYNTHESIS_API_KEY": args.jev_synthesis_api_key,
         "SMART_SEARCH_JEV_SYNTHESIS_MODEL": args.jev_synthesis_model,
@@ -3441,6 +3445,8 @@ def build_parser() -> argparse.ArgumentParser:
     setup_parser.add_argument("--openai-compatible-fallback-models", default="", help="Save OPENAI_COMPATIBLE_FALLBACK_MODELS.")
     setup_parser.add_argument("--openai-compatible-api-mode", default="", help="Save OPENAI_COMPATIBLE_API_MODE (chat-completions or responses).")
     setup_parser.add_argument("--openai-compatible-stream", default="", help="Save OPENAI_COMPATIBLE_STREAM.")
+    setup_parser.add_argument("--openai-compatible-search-tools", default="", help="Save OPENAI_COMPATIBLE_SEARCH_TOOLS (web_search; Responses only).")
+    setup_parser.add_argument("--openai-compatible-search-tool-choice", default="", help="Save OPENAI_COMPATIBLE_SEARCH_TOOL_CHOICE (auto or required).")
     setup_parser.add_argument("--jev-synthesis-api-url", default="", help="Save SMART_SEARCH_JEV_SYNTHESIS_API_URL.")
     setup_parser.add_argument("--jev-synthesis-api-key", default="", help="Save SMART_SEARCH_JEV_SYNTHESIS_API_KEY.")
     setup_parser.add_argument("--jev-synthesis-model", default="", help="Save SMART_SEARCH_JEV_SYNTHESIS_MODEL.")

@@ -173,6 +173,8 @@ class OpenAICompatibleSearchProvider(BaseSearchProvider):
         model: str = "grok-4-fast",
         stream: bool = False,
         api_mode: str = "chat-completions",
+        search_tools: list[str] | None = None,
+        search_tool_choice: str = "auto",
     ):
         super().__init__(normalize_openai_compatible_api_url(api_url), api_key)
         self.model = model
@@ -181,6 +183,14 @@ class OpenAICompatibleSearchProvider(BaseSearchProvider):
         if self.api_mode not in OPENAI_COMPATIBLE_API_MODES:
             allowed = ", ".join(sorted(OPENAI_COMPATIBLE_API_MODES))
             raise ValueError(source_message('Invalid OpenAI-compatible API mode: {0}. Supported values: {1}', self.api_mode, allowed))
+        self.search_tools = list(dict.fromkeys(search_tools or []))
+        self.search_tool_choice = search_tool_choice
+        if any(tool != "web_search" for tool in self.search_tools):
+            raise ValueError("OPENAI_COMPATIBLE_SEARCH_TOOLS only supports web_search")
+        if search_tool_choice not in {"auto", "required"}:
+            raise ValueError("OPENAI_COMPATIBLE_SEARCH_TOOL_CHOICE must be auto or required")
+        if self.search_tools and self.api_mode != "responses":
+            raise ValueError("OPENAI_COMPATIBLE_SEARCH_TOOLS requires OPENAI_COMPATIBLE_API_MODE=responses")
         self.last_transport_attempts: list[dict[str, Any]] = []
         self._search_deadline_monotonic: float | None = None
 
@@ -263,6 +273,14 @@ class OpenAICompatibleSearchProvider(BaseSearchProvider):
             ]
         return payload
 
+    def _build_search_payload(self, instructions: str, user_content: str, *, stream: bool) -> dict[str, Any]:
+        payload = self._build_request_payload(instructions, user_content, stream=stream)
+        if self.search_tools:
+            payload["tools"] = [{"type": tool} for tool in self.search_tools]
+            payload["tool_choice"] = self.search_tool_choice
+            payload["include"] = ["web_search_call.action.sources"]
+        return payload
+
     async def search(self, query: str, platform: str = "", ctx=None) -> List[SearchResult]:
         headers = self._build_api_headers()
         platform_prompt = ""
@@ -272,7 +290,7 @@ class OpenAICompatibleSearchProvider(BaseSearchProvider):
 
         time_context = get_local_time_info() + "\n"
 
-        payload = self._build_request_payload(
+        payload = self._build_search_payload(
             search_prompt,
             time_context + query + platform_prompt,
             stream=self.stream,
@@ -545,6 +563,7 @@ class OpenAICompatibleSearchProvider(BaseSearchProvider):
         completed_parts: dict[tuple[int, int], str] = {}
         output_item_parts: list[str] = []
         stream_sources: list[dict] = []
+        stream_search_sources: list[dict] = []
         malformed_events: list[str] = []
 
         async for line in response.aiter_lines():
@@ -614,7 +633,10 @@ class OpenAICompatibleSearchProvider(BaseSearchProvider):
                 item_text, item_sources = self._extract_responses_content({"output": [item]})
                 if item_text:
                     output_item_parts.append(item_text)
-                stream_sources = self._merge_citations(stream_sources, item_sources)
+                if item.get("type") == "web_search_call":
+                    stream_search_sources = self._merge_citations(stream_search_sources, item_sources)
+                else:
+                    stream_sources = self._merge_citations(stream_sources, item_sources)
                 continue
 
             if event_type == "response.output_text.annotation.added":
@@ -664,6 +686,14 @@ class OpenAICompatibleSearchProvider(BaseSearchProvider):
                 content, sources = self._extract_responses_content(response_data)
                 if not sources:
                     sources = stream_sources
+                # Some relays omit tool items from the terminal snapshot. Keep
+                # completed search candidates from output_item.done in that case,
+                # after authoritative message citations (including their titles).
+                if not any(
+                    isinstance(item, dict) and item.get("type") == "web_search_call"
+                    for item in response_data.get("output", []) or []
+                ):
+                    sources = self._merge_citations(sources, stream_search_sources)
                 if not content:
                     content = self._join_response_text_parts(completed_parts, output_item_parts)
                 if not content:
@@ -820,9 +850,16 @@ class OpenAICompatibleSearchProvider(BaseSearchProvider):
 
         text_parts: list[str] = []
         sources = self._normalize_citations(data.get("citations"))
+        search_sources: list[dict] = []
         for item in data.get("output", []) or []:
             if not isinstance(item, dict):
                 continue
+            if item.get("type") == "web_search_call" and item.get("status") == "completed":
+                action = item.get("action")
+                if isinstance(action, dict):
+                    search_sources = self._merge_citations(
+                        search_sources, self._normalize_citations(action.get("sources"))
+                    )
             content_items = item.get("content", []) or []
             if item.get("type") == "output_text":
                 content_items = [item]
@@ -843,7 +880,9 @@ class OpenAICompatibleSearchProvider(BaseSearchProvider):
             top_level_text = data.get("output_text")
             if isinstance(top_level_text, str) and top_level_text.strip():
                 text_parts.append(top_level_text.strip())
-        return "\n\n".join(text_parts).strip(), sources
+        # Search candidates are discovery evidence, not proof of fetched/read pages.
+        # Message citations win metadata conflicts with broader search candidates.
+        return "\n\n".join(text_parts).strip(), self._merge_citations(sources, search_sources)
 
     def _append_sources(self, content: str, sources: list[dict]) -> str:
         if content and sources:

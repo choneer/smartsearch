@@ -18026,5 +18026,25 @@
   "检索渠道": [
     "检索渠道",
     "Retrieval channel"
+  ],
+  "Check OPENAI_COMPATIBLE_API_MODE, OPENAI_COMPATIBLE_SEARCH_TOOLS and OPENAI_COMPATIBLE_SEARCH_TOOL_CHOICE. Search tools require responses mode.": [
+    "请检查 OPENAI_COMPATIBLE_API_MODE、OPENAI_COMPATIBLE_SEARCH_TOOLS 和 OPENAI_COMPATIBLE_SEARCH_TOOL_CHOICE。搜索工具要求 responses 模式。",
+    "Check OPENAI_COMPATIBLE_API_MODE, OPENAI_COMPATIBLE_SEARCH_TOOLS and OPENAI_COMPATIBLE_SEARCH_TOOL_CHOICE. Search tools require responses mode."
+  ],
+  "For an upstream requiring explicit web_search, opt in with OPENAI_COMPATIBLE_API_MODE=responses and OPENAI_COMPATIBLE_SEARCH_TOOLS=web_search.": [
+    "如果上游要求显式 web_search，请设置 OPENAI_COMPATIBLE_API_MODE=responses 和 OPENAI_COMPATIBLE_SEARCH_TOOLS=web_search。",
+    "For an upstream requiring explicit web_search, opt in with OPENAI_COMPATIBLE_API_MODE=responses and OPENAI_COMPATIBLE_SEARCH_TOOLS=web_search."
+  ],
+  "Native search tools are enabled; check upstream tool support and returned search evidence.": [
+    "已启用原生搜索工具；请检查上游工具支持及返回的搜索证据。",
+    "Native search tools are enabled; check upstream tool support and returned search evidence."
+  ],
+  "OpenAI-compatible API mode or search tool configuration is invalid.": [
+    "OpenAI-compatible API 模式或搜索工具配置无效。",
+    "OpenAI-compatible API mode or search tool configuration is invalid."
+  ],
+  "{0} Web search capability check failed: {1}. {2}": [
+    "{0} 联网搜索能力检查未通过：{1}。{2}",
+    "{0} Web search capability check failed: {1}. {2}"
   ]
 }

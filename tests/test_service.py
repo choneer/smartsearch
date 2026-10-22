@@ -2492,7 +2492,7 @@ async def test_diagnose_web_search_capability_does_not_change_connectivity_ok(mo
     assert result["checks"][3]["name"] == "联网搜索能力"
     assert result["checks"][3]["status"] == web_status
     if web_status == "warning":
-        assert "XAI_API_URL" in result["recommendation"]
+        assert "OPENAI_COMPATIBLE_SEARCH_TOOLS=web_search" in result["recommendation"]
 
 
 @pytest.mark.asyncio

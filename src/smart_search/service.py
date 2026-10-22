@@ -1642,7 +1642,8 @@ def _main_search_provider_configs(model_override: str = "", providers: str = "au
             "model": model_override or config.openai_compatible_model,
             "fallback_models": [] if model_override else config.openai_compatible_fallback_models,
             "stream": config.openai_compatible_stream,
-            "tools": [],
+            "tools": config.openai_compatible_search_tools,
+            "search_tool_choice": config.openai_compatible_search_tool_choice,
             "source": "OPENAI_COMPATIBLE_*",
         }
 
@@ -1676,6 +1677,8 @@ def _main_search_providers(provider_configs: list[dict[str, Any]], fallback: str
                     provider_config["model"],
                     provider_config.get("stream", False),
                     provider_config.get("api_mode", provider_config.get("mode", "chat-completions")),
+                    search_tools=provider_config.get("tools", []),
+                    search_tool_choice=provider_config.get("search_tool_choice", "auto"),
                 )
             )
     return providers
@@ -2857,8 +2860,12 @@ async def _probe_openai_compatible_search_shape(
 ) -> dict[str, Any]:
     name = f"真实 {api_mode} search 请求 (stream={'true' if stream else 'false'})"
     start = time.time()
-    provider = OpenAICompatibleSearchProvider(api_url, api_key, model, stream=stream, api_mode=api_mode)
-    payload = provider._build_request_payload(search_prompt, get_local_time_info() + "\nping", stream=stream)
+    provider = OpenAICompatibleSearchProvider(
+        api_url, api_key, model, stream=stream, api_mode=api_mode,
+        search_tools=config.openai_compatible_search_tools,
+        search_tool_choice=config.openai_compatible_search_tool_choice,
+    )
+    payload = provider._build_search_payload(search_prompt, get_local_time_info() + "\nping", stream=stream)
     headers = provider._build_api_headers()
     headers["User-Agent"] = "smart-search/diagnose"
     timeout = httpx.Timeout(connect=6.0, read=timeout_seconds, write=10.0, pool=None)
@@ -2961,7 +2968,11 @@ async def _probe_openai_compatible_web_search(
 ) -> dict:
     name = "联网搜索能力"
     start = time.time()
-    provider = OpenAICompatibleSearchProvider(api_url, api_key, model, stream=stream, api_mode=api_mode)
+    provider = OpenAICompatibleSearchProvider(
+        api_url, api_key, model, stream=stream, api_mode=api_mode,
+        search_tools=config.openai_compatible_search_tools,
+        search_tool_choice=config.openai_compatible_search_tool_choice,
+    )
     answer = ""
     try:
         content = await asyncio.wait_for(provider.search("What is the latest stable Python release? Cite the source URL."), timeout_seconds)
@@ -2990,6 +3001,8 @@ async def diagnose_openai_compatible(timeout_seconds: float = 30.0) -> dict[str,
     info = config.config_path_info()
     try:
         api_mode = config.openai_compatible_api_mode
+        search_tools = config.openai_compatible_search_tools
+        search_tool_choice = config.openai_compatible_search_tool_choice
     except ValueError as e:
         return {
             "ok": False,
@@ -3006,8 +3019,8 @@ async def diagnose_openai_compatible(timeout_seconds: float = 30.0) -> dict[str,
             "next_command": OPENAI_COMPATIBLE_DIAGNOSE_COMMAND,
             "error_type": "parameter_error",
             "error": str(e),
-            "summary": source_message('OpenAI-compatible API mode is invalid.'),
-            "recommendation": source_message('Set OPENAI_COMPATIBLE_API_MODE to chat-completions or responses.'),
+            "summary": source_message('OpenAI-compatible API mode or search tool configuration is invalid.'),
+            "recommendation": source_message('Check OPENAI_COMPATIBLE_API_MODE, OPENAI_COMPATIBLE_SEARCH_TOOLS and OPENAI_COMPATIBLE_SEARCH_TOOL_CHOICE. Search tools require responses mode.'),
             "elapsed_ms": _elapsed_ms(start),
         }
     endpoint = openai_compatible_endpoint(api_url or "", api_mode)
@@ -3018,6 +3031,8 @@ async def diagnose_openai_compatible(timeout_seconds: float = 30.0) -> dict[str,
         "api_key": config._mask_api_key(api_key) if api_key else "未配置",
         "model": model,
         "configured_api_mode": api_mode,
+        "configured_search_tools": search_tools,
+        "configured_search_tool_choice": search_tool_choice,
         "endpoint": endpoint if api_url else "",
         "configured_stream": config.openai_compatible_stream,
         "timeout_seconds": timeout_seconds,
@@ -3107,7 +3122,12 @@ async def diagnose_openai_compatible(timeout_seconds: float = 30.0) -> dict[str,
 
     ok, summary, recommendation = _openai_compatible_diagnosis(quick_check, no_stream, stream)
     if web["status"] != "ok":
-        recommendation = source_message('{0} 另外，联网搜索能力检查未通过：{1}。OpenAI-compatible 不会发送搜索工具；如果该模型只能通过 Responses 的 web_search 工具联网，请把 XAI_API_URL、XAI_API_KEY、XAI_MODEL 指向支持 /v1/responses 的中转站。', recommendation, web['message'])
+        tool_hint = (
+            source_message("Native search tools are enabled; check upstream tool support and returned search evidence.")
+            if search_tools else
+            source_message("For an upstream requiring explicit web_search, opt in with OPENAI_COMPATIBLE_API_MODE=responses and OPENAI_COMPATIBLE_SEARCH_TOOLS=web_search.")
+        )
+        recommendation = source_message('{0} Web search capability check failed: {1}. {2}', recommendation, web['message'], tool_hint)
     if inventory.get("status") == "warning":
         recommendation = source_message('{0} 另外，{1}。兜底只在主模型硬失败后接力，不会再把主模型砍成 30 秒。', recommendation, inventory['message'])
     result.update(

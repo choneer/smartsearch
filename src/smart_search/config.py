@@ -76,6 +76,8 @@ class Config:
         "OPENAI_COMPATIBLE_FALLBACK_MODELS",
         "OPENAI_COMPATIBLE_API_MODE",
         "OPENAI_COMPATIBLE_STREAM",
+        "OPENAI_COMPATIBLE_SEARCH_TOOLS",
+        "OPENAI_COMPATIBLE_SEARCH_TOOL_CHOICE",
         "SMART_SEARCH_VALIDATION_LEVEL",
         "SMART_SEARCH_FALLBACK_MODE",
         "SMART_SEARCH_MINIMUM_PROFILE",
@@ -160,6 +162,8 @@ class Config:
         "OPENAI_COMPATIBLE_FALLBACK_MODELS",
         "OPENAI_COMPATIBLE_API_MODE",
         "OPENAI_COMPATIBLE_STREAM",
+        "OPENAI_COMPATIBLE_SEARCH_TOOLS",
+        "OPENAI_COMPATIBLE_SEARCH_TOOL_CHOICE",
         "SMART_SEARCH_VALIDATION_LEVEL",
         "SMART_SEARCH_FALLBACK_MODE",
         "SMART_SEARCH_MINIMUM_PROFILE",
@@ -631,6 +635,17 @@ class Config:
     def openai_compatible_stream(self) -> bool:
         return (self._get_config_value("OPENAI_COMPATIBLE_STREAM", "false") or "false").lower() in ("true", "1", "yes")
 
+    @property
+    def openai_compatible_search_tools(self) -> list[str]:
+        raw = self._validated_enum("OPENAI_COMPATIBLE_SEARCH_TOOLS", "", {"", "web_search"})
+        if raw and self.openai_compatible_api_mode != "responses":
+            raise ValueError("OPENAI_COMPATIBLE_SEARCH_TOOLS requires OPENAI_COMPATIBLE_API_MODE=responses")
+        return [raw] if raw else []
+
+    @property
+    def openai_compatible_search_tool_choice(self) -> str:
+        return self._validated_enum("OPENAI_COMPATIBLE_SEARCH_TOOL_CHOICE", "auto", {"auto", "required"})
+
     def parse_xai_tools(self, raw: str | None = None) -> list[str]:
         raw = raw or self.xai_tools_raw
         tools: list[str] = []
@@ -727,6 +742,12 @@ class Config:
             return
         if key == "OPENAI_COMPATIBLE_API_MODE":
             self._validate_enum_value(key, value, self._ALLOWED_OPENAI_COMPATIBLE_API_MODES)
+            return
+        if key == "OPENAI_COMPATIBLE_SEARCH_TOOLS":
+            self._validate_enum_value(key, value, {"", "web_search"})
+            return
+        if key == "OPENAI_COMPATIBLE_SEARCH_TOOL_CHOICE":
+            self._validate_enum_value(key, value or "auto", {"auto", "required"})
             return
         if key == "XAI_TOOLS":
             self.parse_xai_tools(value or self._DEFAULT_XAI_TOOLS)
@@ -1197,6 +1218,14 @@ class Config:
             self._DEFAULT_OPENAI_COMPATIBLE_API_MODE,
             self._ALLOWED_OPENAI_COMPATIBLE_API_MODES,
         )
+        search_tools_raw, search_tools_error = self._enum_info(
+            "OPENAI_COMPATIBLE_SEARCH_TOOLS", "", {"", "web_search"},
+        )
+        search_tool_choice, search_tool_choice_error = self._enum_info(
+            "OPENAI_COMPATIBLE_SEARCH_TOOL_CHOICE", "auto", {"auto", "required"},
+        )
+        if search_tools_raw and openai_compatible_api_mode != "responses" and not search_tools_error:
+            search_tools_error = "OPENAI_COMPATIBLE_SEARCH_TOOLS requires OPENAI_COMPATIBLE_API_MODE=responses"
         primary_api_mode = tr('未配置')
         if xai_configured:
             primary_api_mode = "xai-responses"
@@ -1222,6 +1251,8 @@ class Config:
                 minimum_error,
                 intent_router_error,
                 openai_compatible_api_mode_error,
+                search_tools_error,
+                search_tool_choice_error,
                 search_timeout_error,
                 provider_cooldown_error,
                 provider_failure_threshold_error,
@@ -1245,6 +1276,8 @@ class Config:
             "OPENAI_COMPATIBLE_FALLBACK_MODELS": ",".join(self.openai_compatible_fallback_models),
             "OPENAI_COMPATIBLE_API_MODE": openai_compatible_api_mode,
             "OPENAI_COMPATIBLE_STREAM": self.openai_compatible_stream,
+            "OPENAI_COMPATIBLE_SEARCH_TOOLS": search_tools_raw,
+            "OPENAI_COMPATIBLE_SEARCH_TOOL_CHOICE": search_tool_choice,
             "SMART_SEARCH_VALIDATION_LEVEL": validation_level,
             "SMART_SEARCH_FALLBACK_MODE": fallback_mode,
             "SMART_SEARCH_MINIMUM_PROFILE": minimum_profile,

@@ -203,6 +203,17 @@ CONFIG_FIELDS: tuple[ConfigField, ...] = (
        help_zh="部分服务只在流式下才肯长时间思考。", help_en="Some services only think for long under streaming.",
        default="false", provider="openai-compatible", capabilities=("main_search",)),
 
+    _f(key="OPENAI_COMPATIBLE_SEARCH_TOOLS", section="getting_started", tier="advanced", kind="enum",
+       label_zh="原生搜索工具", label_en="Native search tools",
+       help_zh="仅 Responses 搜索可选启用 web_search；留空关闭。摘要不使用工具。",
+       help_en="Opt in to web_search for Responses search only. Empty disables tools; synthesis stays tool-free.",
+       choices=("", "web_search"), provider="openai-compatible", capabilities=("main_search",)),
+    _f(key="OPENAI_COMPATIBLE_SEARCH_TOOL_CHOICE", section="getting_started", tier="advanced", kind="enum",
+       label_zh="搜索工具选择", label_en="Search tool choice",
+       help_zh="auto 由模型决定，required 要求调用搜索工具；仅工具开启时生效。",
+       help_en="auto lets the model decide; required requires a search tool call. Only used when tools are enabled.",
+       default="auto", choices=("auto", "required"), provider="openai-compatible", capabilities=("main_search",)),
+
     # ---- providers: Exa ----------------------------------------------------
     _f(key="EXA_API_KEY", section="providers", tier="essential", kind="secret",
        label_zh="Exa API Key", label_en="Exa API key",
