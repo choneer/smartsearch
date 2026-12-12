@@ -18354,5 +18354,29 @@
   "Research was cancelled before any source was read; returning discovered URLs only.": [
     "研究在读取任何来源之前已取消，只返回已发现的网址。",
     "Research was cancelled before any source was read; returning discovered URLs only."
+  ],
+  "Expected typesafe or cloudflare for SMART_SEARCH_JEV_PROVIDER.": [
+    "SMART_SEARCH_JEV_PROVIDER 仅支持 typesafe 或 cloudflare。",
+    "Expected typesafe or cloudflare for SMART_SEARCH_JEV_PROVIDER."
+  ],
+  "Cloudflare account ID must contain 32 hexadecimal characters.": [
+    "Cloudflare 账户 ID 必须是 32 位十六进制字符。",
+    "Cloudflare account ID must contain 32 hexadecimal characters."
+  ],
+  "Unsupported Clef model. Choose one of {0}.": [
+    "不支持该 Clef 模型，请选择 {0} 中的一项。",
+    "Unsupported Clef model. Choose one of {0}."
+  ],
+  "Cloudflare Clef requires an account ID and API token.": [
+    "Cloudflare Clef 需要账户 ID 和 API 令牌。",
+    "Cloudflare Clef requires an account ID and API token."
+  ],
+  "Cloudflare rejected the decision request.": [
+    "Cloudflare 拒绝了决策请求。",
+    "Cloudflare rejected the decision request."
+  ],
+  "Clef credentials missing. Using local routing without semantic verification.": [
+    "缺少 Clef 凭据，使用本地路由并跳过语义验证。",
+    "Clef credentials missing. Using local routing without semantic verification."
   ]
 }

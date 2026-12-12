@@ -22,7 +22,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from .config import Config
-from .jev import JEV_DEFAULTS
+from .jev import CLEF_MODELS, JEV_DEFAULTS
 
 
 TIERS = ("essential", "enhancement", "advanced")
@@ -510,6 +510,24 @@ CONFIG_FIELDS: tuple[ConfigField, ...] = (
        help_en="Jev selects a channel when available; local mode calls no router model. Ordinary search always uses one round.",
        default=Config._DEFAULT_INTENT_ROUTER_MODE,
        choices=("jev", "local")),
+    _f(key="SMART_SEARCH_JEV_PROVIDER", section="routing", tier="essential", kind="enum",
+       label_zh="决策提供商", label_en="Decision provider", choices=("typesafe", "cloudflare"), default="typesafe",
+       help_zh="选择 Cloudflare 后，选路、过滤与判断使用 Clef，不自动切换提供商。",
+       help_en="Use Clef for routing, filtering and judgments with Cloudflare. No automatic provider switching."),
+    _f(key="SMART_SEARCH_JEV_CF_ACCOUNT_ID", section="routing", tier="advanced", kind="text",
+       label_zh="Cloudflare 账户 ID", label_en="Cloudflare account ID",
+       help_zh="Cloudflare 控制台中的 32 位十六进制账户 ID。",
+       help_en="The 32-character hexadecimal account ID from the Cloudflare dashboard."),
+    _f(key="SMART_SEARCH_JEV_CF_API_TOKEN", section="routing", tier="advanced", kind="secret",
+       label_zh="Cloudflare Workers AI 令牌", label_en="Cloudflare Workers AI token",
+       key_url="https://dash.cloudflare.com/profile/api-tokens",
+       help_zh="仅用于向所选 Cloudflare 账户发起 Workers AI 推理请求。",
+       help_en="Token authorized to run Workers AI inference for the selected Cloudflare account."),
+    _f(key="SMART_SEARCH_JEV_CF_MODEL", section="routing", tier="advanced", kind="enum",
+       label_zh="Clef 决策模型", label_en="Clef decision model",
+       help_zh="所有决策共用此模型，默认 Flash，不自动切换。",
+       help_en="All judgments use this model. Defaults to Flash without model fallback.",
+       choices=CLEF_MODELS, default=CLEF_MODELS[0]),
     _f(key="TYPESAFE_API_KEY", section="routing", tier="essential", kind="secret",
        label_zh="JEV / TypeSafe API Key", label_en="JEV / TypeSafe API key",
        help_zh="可选。默认使用 Jev 选路；留空会在本地选择已配置的检索渠道。",

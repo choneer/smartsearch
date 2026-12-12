@@ -94,6 +94,10 @@
 | 配置键 | 用途及条件 | 类型 / 取值 | 默认值 |
 | --- | --- | --- | --- |
 | `SMART_SEARCH_INTENT_ROUTER` | Jev 优先自动选路；本地模式不调用路由模型。普通搜索始终为单轮。 | `jev, local` | `jev` |
+| `SMART_SEARCH_JEV_PROVIDER` | 选择 Cloudflare 后，选路、过滤与判断使用 Clef，不自动切换提供商。 | `typesafe, cloudflare` | `typesafe` |
+| `SMART_SEARCH_JEV_CF_ACCOUNT_ID` | Cloudflare 控制台中的 32 位十六进制账户 ID。 | `text` | 未设置 |
+| `SMART_SEARCH_JEV_CF_API_TOKEN` | 仅用于向所选 Cloudflare 账户发起 Workers AI 推理请求。 | `secret` | 未设置 |
+| `SMART_SEARCH_JEV_CF_MODEL` | 所有决策共用此模型，默认 Flash，不自动切换。 | `clef-flash, clef-2, clef, clef-omni` | `clef-flash` |
 | `TYPESAFE_API_KEY` | 可选。默认使用 Jev 选路；留空会在本地选择已配置的检索渠道。 | `secret` | 未设置 |
 | `TYPESAFE_API_URL` | 仅 JEV 模式使用的 TypeSafe 基础地址；默认 https://api.typesafe.ai/v1，程序会补上 /systemone。提供 /v1/systemone 的中转站也可以填这里。不是搜索服务商地址。 | `url` | `https://api.typesafe.ai/v1` |
 | `TYPESAFE_MODEL` | TypeSafe 用来判断渠道和证据的模型标识；与主搜索模型无关，通常保留默认值。 | `text` | `jev-latest` |

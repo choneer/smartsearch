@@ -139,7 +139,7 @@ The npm CLI needs only Node.js 18+. Its platform package includes the Python run
 
 ## How it works
 
-The default intent router is **Jev semantic routing** (`SMART_SEARCH_INTENT_ROUTER=jev`); the judgments come from TypeSafe's Jev model:
+The default intent router is **Jev semantic routing** (`SMART_SEARCH_INTENT_ROUTER=jev`); the default decision provider is TypeSafe:
 
 ```mermaid
 flowchart LR
@@ -157,7 +157,7 @@ flowchart LR
 - **The program lists the candidates; Jev only chooses.** Each candidate carries its provider, operation, capability, the actual query or URL, and your preference order, never a channel key. Jev does not write free-form queries or make tool calls.
 - **search routes once.** It picks one suitable channel and returns results and sources, without sufficiency assessment, follow-up searches, filtering or synthesis; its `evidence_assessment.status` is `not_evaluated`. A successful retrieval is not a verified fact.
 - **research follows the evidence gaps.** Each round Jev picks complementary actions that run concurrently, discovered pages are read, and the evidence is judged for a direct answer, detail, freshness, authority and corroboration. Only fetched or read text enters the citations.
-- **It still works without Jev.** Without a TypeSafe key, or without a valid judgment, the default `--fallback auto` routes by local capability rules and marks the result as degraded; `--fallback off` fails instead. Explicit `local` mode never calls Jev.
+- **It still works without Jev.** Without credentials for the selected decision provider, or without a valid judgment, the default `--fallback auto` routes by local capability rules and marks the result as degraded; `--fallback off` fails instead. Explicit `local` mode never calls Jev.
 - **Budgets are bounded.** Live research at quick / standard / deep allows at most 2 / 3 / 10 rounds and 1 / 2 / 10 channels per round, further limited by your Jev settings (3 rounds and 3 channels by default), and stops early once the evidence is enough.
 
 The thresholds are a starting policy and do not guarantee a correct judgment. The full description, settings and output fields are in [Jev multi-channel routing](https://github.com/konbakuyomu/smartsearch/blob/main/docs/jev-routing.md) (Chinese).
@@ -173,7 +173,7 @@ One provider per capability is enough. Enter keys on the App's **Providers** pag
 | Web search | Zhipu, Zhipu Coding Plan, Tavily, TinyFish, DeepSeek, Firecrawl, Yuanbao Search, SpecStream (experimental) | Discovers pages and excerpts |
 | Page fetching | Jina, Firecrawl, Zhipu page reading, Tavily, TinyFish, DeepSeek, SpecStream (experimental) | Reads a known URL as clean text |
 | Vertical retrieval (experimental) | AnySearch, SciVerse | Domain and academic retrieval; SciVerse runs only when named explicitly |
-| Intent routing (optional) | Jev (TypeSafe) | Scores candidate channels and routes |
+| Intent routing (optional) | Jev (TypeSafe) or [Cloudflare Clef (experimental)](docs/guide/en/configuration.md#cloudflare-clef-experimental) | Scores candidate channels and routes |
 
 ## Supported AI tools
 

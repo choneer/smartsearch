@@ -6,6 +6,7 @@ from .i18n import source_message
 import asyncio
 import json
 import math
+import re
 import time
 from collections import deque
 from dataclasses import dataclass, field
@@ -17,7 +18,13 @@ import httpx
 from .provider_errors import ProviderCallError, provider_call_error
 
 
+CLEF_MODELS = ("clef-flash", "clef-2", "clef", "clef-omni")
+
 JEV_DEFAULTS = {
+    "SMART_SEARCH_JEV_PROVIDER": "typesafe",
+    "SMART_SEARCH_JEV_CF_ACCOUNT_ID": "",
+    "SMART_SEARCH_JEV_CF_API_TOKEN": "",
+    "SMART_SEARCH_JEV_CF_MODEL": CLEF_MODELS[0],
     "TYPESAFE_API_KEY": "",
     "TYPESAFE_API_URL": "https://api.typesafe.ai/v1",
     "TYPESAFE_MODEL": "jev-latest",
@@ -39,6 +46,12 @@ JEV_DEFAULTS = {
 
 def validate_jev_value(key: str, value: Any) -> Any:
     text = str(value).strip()
+    if key == "SMART_SEARCH_JEV_PROVIDER" and text not in {"typesafe", "cloudflare"}:
+        raise ValueError(source_message("Expected typesafe or cloudflare for SMART_SEARCH_JEV_PROVIDER."))
+    if key == "SMART_SEARCH_JEV_CF_ACCOUNT_ID" and text and not re.fullmatch(r"[a-fA-F0-9]{32}", text):
+        raise ValueError(source_message("Cloudflare account ID must contain 32 hexadecimal characters."))
+    if key == "SMART_SEARCH_JEV_CF_MODEL" and text not in CLEF_MODELS:
+        raise ValueError(source_message("Unsupported Clef model. Choose one of {0}.", ", ".join(CLEF_MODELS)))
     if key == "SMART_SEARCH_JEV_SYNTHESIZE":
         normalized = text.lower()
         if normalized in {"true", "1", "yes", "on"}:
@@ -108,6 +121,13 @@ class JevSettings:
     synthesis_api_key: str = field(repr=False)
     synthesis_model: str
     synthesis_api_mode: str
+    provider: str = "typesafe"
+
+    @property
+    def missing_credentials(self):
+        if self.provider == "cloudflare":
+            return source_message("Cloudflare Clef requires an account ID and API token.")
+        return source_message('TYPESAFE_API_KEY is not configured.')
 
     def dedicated_synthesis_config(self) -> dict[str, str] | None:
         if not any((self.synthesis_api_url, self.synthesis_api_key, self.synthesis_model)):
@@ -123,8 +143,16 @@ class JevSettings:
     @classmethod
     def from_config(cls, cfg: Any) -> JevSettings:
         values = {key: validate_jev_value(key, cfg._get_config_value(key, default)) for key, default in JEV_DEFAULTS.items()}
+        provider = values["SMART_SEARCH_JEV_PROVIDER"]
+        if provider == "cloudflare":
+            account = values["SMART_SEARCH_JEV_CF_ACCOUNT_ID"]
+            api_key = values["SMART_SEARCH_JEV_CF_API_TOKEN"] if account else ""
+            api_url = f"https://api.cloudflare.com/client/v4/accounts/{account}/ai/run"
+            model = "@cf/cloudflare/" + values["SMART_SEARCH_JEV_CF_MODEL"]
+        else:
+            api_key, api_url, model = values["TYPESAFE_API_KEY"], values["TYPESAFE_API_URL"], values["TYPESAFE_MODEL"]
         return cls(
-            api_key=values["TYPESAFE_API_KEY"], api_url=values["TYPESAFE_API_URL"], model=values["TYPESAFE_MODEL"],
+            api_key=api_key, api_url=api_url, model=model, provider=provider,
             timeout=values["SMART_SEARCH_JEV_TIMEOUT_SECONDS"], max_rounds=values["SMART_SEARCH_JEV_MAX_ROUNDS"],
             max_channels=values["SMART_SEARCH_JEV_MAX_CHANNELS"], results_per_channel=values["SMART_SEARCH_JEV_RESULTS_PER_CHANNEL"],
             route_threshold=values["SMART_SEARCH_JEV_ROUTE_THRESHOLD"], sufficiency_threshold=values["SMART_SEARCH_JEV_SUFFICIENCY_THRESHOLD"],
@@ -151,7 +179,7 @@ class JevClient:
 
     async def evaluate(self, state: dict, questions: dict, phase: str) -> dict[str, float]:
         if not self.settings.api_key:
-            raise ProviderCallError("auth_error", source_message('TYPESAFE_API_KEY is not configured.'))
+            raise ProviderCallError("auth_error", self.settings.missing_credentials)
         started = time.monotonic()
         timeout = min(self.settings.timeout, self.deadline - started)
         record: dict[str, Any] = {"phase": phase, "questions": len(questions), "status": "error"}
@@ -192,18 +220,29 @@ class JevClient:
 
     async def _request(self, state: dict, questions: dict, timeout: float) -> dict:
         endpoint = self.settings.api_url
-        if not endpoint.endswith("/systemone"):
-            endpoint += "/systemone"
+        cloudflare = self.settings.provider == "cloudflare"
+        inputs = {"state": state, "questions": questions}
+        if cloudflare:
+            payload = {"model": self.settings.model, "input": inputs}
+        else:
+            if not endpoint.endswith("/systemone"):
+                endpoint += "/systemone"
+            payload = {"model": self.settings.model, **inputs}
         async with httpx.AsyncClient(timeout=timeout, verify=self.verify) as client:
             for attempt in range(3):
                 response = await client.post(
                     endpoint,
                     headers={"Authorization": f"Bearer {self.settings.api_key}"},
-                    json={"model": self.settings.model, "state": state, "questions": questions},
+                    json=payload,
                 )
                 if response.status_code not in {429, 529} or attempt == 2:
                     response.raise_for_status()
-                    return response.json()
+                    data = response.json()
+                    if cloudflare and isinstance(data, dict):
+                        if data.get("success") is False or data.get("errors"):
+                            raise ProviderCallError("provider_error", source_message("Cloudflare rejected the decision request."))
+                        return data.get("result", data)
+                    return data
                 await asyncio.sleep(0.5 * 2 ** attempt)
         raise AssertionError("unreachable")
 

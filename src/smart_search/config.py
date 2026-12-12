@@ -1298,7 +1298,7 @@ class Config:
                 value = validate_jev_value(key, value)
             except ValueError as exc:
                 config_parameter_errors.append(str(exc))
-            jev_info[key] = self._mask_if_secret(key, str(value)) if "KEY" in key else value
+            jev_info[key] = self._mask_if_secret(key, str(value)) if "KEY" in key or "TOKEN" in key else value
         xai_reasoning_effort = self._get_config_value("XAI_REASONING_EFFORT", "")
         try:
             xai_reasoning_effort = self.xai_reasoning_effort
@@ -1335,7 +1335,9 @@ class Config:
         if not intent_router_error:
             intent_router_mode = normalize_router_mode(intent_router_mode)
         if intent_router_mode == "jev":
-            config_status = "ok: Jev routing configured" if self._get_config_value("TYPESAFE_API_KEY") else "ok: local routing (Jev not configured)"
+            if not config_parameter_errors:
+                settings = self.jev_settings()
+                config_status = "ok: Jev routing configured" if settings.api_key else "ok: local routing (Jev not configured)"
         openai_compatible_api_mode, openai_compatible_api_mode_error = self._enum_info(
             "OPENAI_COMPATIBLE_API_MODE",
             self._DEFAULT_OPENAI_COMPATIBLE_API_MODE,

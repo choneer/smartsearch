@@ -221,3 +221,11 @@ smart-search providers reset zhipu --format json
 smart-search providers reset --format json
 smart-search config set SMART_SEARCH_PROVIDER_COOLDOWN_SECONDS "0" --format json
 ```
+
+## Cloudflare Clef（实验性）
+
+在「服务商 → 意图路由」保留 JEV 语义路由，将决策提供商切为 `cloudflare`。在本地设置中填写 Cloudflare 账户 ID（`SMART_SEARCH_JEV_CF_ACCOUNT_ID`）和具有 Workers AI 调用权限的令牌（`SMART_SEARCH_JEV_CF_API_TOKEN`）。自动化场景可通过环境变量提供凭据。设置 `SMART_SEARCH_JEV_PROVIDER=cloudflare` 后，`SMART_SEARCH_JEV_CF_MODEL` 默认使用 `clef-flash`，也可选择 `clef-2`、`clef` 或 `clef-omni`。
+
+配置至少一个检索渠道后，用 `smart-search route "FastAPI 路径参数" --remote` 实测选路，会消耗 Workers AI 额度。查询、候选渠道描述和相关证据会发送给 Cloudflare 进行判断。客户端调用 [Workers AI REST API](https://developers.cloudflare.com/workers-ai/concepts/decision-models/)，不会自动更换模型或借用 TypeSafe 密钥。本地回退沿用既有策略，汇总仍使用独立模型。切回 `typesafe` 即恢复默认提供商。
+
+[创建 Cloudflare API 令牌](https://dash.cloudflare.com/profile/api-tokens)

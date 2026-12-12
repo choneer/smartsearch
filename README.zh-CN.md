@@ -137,7 +137,7 @@ smart-search doctor --format json
 
 ## 工作原理
 
-默认的意图路由是 **Jev 语义路由**（`SMART_SEARCH_INTENT_ROUTER=jev`），判断由 TypeSafe 的 Jev 模型完成：
+默认的意图路由是 **Jev 语义路由**（`SMART_SEARCH_INTENT_ROUTER=jev`），默认由 TypeSafe 的 Jev 模型判断：
 
 ```mermaid
 flowchart LR
@@ -155,7 +155,7 @@ flowchart LR
 - **程序列候选，Jev 只做选择。** 候选包括服务商、操作、能力和实际的查询词或网址，以及你的偏好顺序；不包含任何渠道密钥。Jev 不生成任意查询，也不发起工具调用。
 - **search 只选一次路。** 选一个合适的渠道，返回结果与来源；不做充分性评估、补搜、过滤或汇总，结果里的 `evidence_assessment.status` 是 `not_evaluated`。检索成功不等于事实已经核验。
 - **research 按证据缺口继续。** 每轮由 Jev 挑互补的动作并发执行，读取发现的网页，再从直接答案、细节、时效、权威性、交叉验证几方面判断还缺什么。只有实际读过的正文会进入引用。
-- **没有 Jev 也能用。** 没填 TypeSafe Key 或得不到有效判断时，默认（`--fallback auto`）按本地能力规则选路并标记降级；`--fallback off` 则直接报错。显式的 `local` 模式从不调用 Jev。
+- **没有 Jev 也能用。** 缺少所选决策提供商的凭据或得不到有效判断时，默认（`--fallback auto`）按本地能力规则选路并标记降级；`--fallback off` 则直接报错。显式的 `local` 模式从不调用 Jev。
 - **预算有上限。** 在线研究的 quick / standard / deep 上限分别是 2 / 3 / 10 轮、每轮 1 / 2 / 10 个渠道，同时受 Jev 设置约束（默认最多 3 轮、每轮 3 个渠道）；证据够了会提前停止。
 
 阈值是初始策略，不保证判断一定正确。完整说明、配置项和输出字段见 [Jev 多渠道路由](https://github.com/konbakuyomu/smartsearch/blob/main/docs/jev-routing.md)。
@@ -171,7 +171,7 @@ flowchart LR
 | 网页搜索 | 智谱、智谱 Coding Plan、Tavily、TinyFish、DeepSeek、Firecrawl、元宝搜索、SpecStream（实验性） | 发现网页和摘录 |
 | 网页抓取 | Jina、Firecrawl、智谱网页阅读、Tavily、TinyFish、DeepSeek、SpecStream（实验性） | 把已知网址读成正文 |
 | 垂直检索（实验性） | AnySearch、SciVerse | 特定领域与学术检索；SciVerse 只在明确指定时调用 |
-| 意图路由（可选） | Jev（TypeSafe） | 给候选渠道打分并选路 |
+| 意图路由（可选） | Jev（TypeSafe）或 [Cloudflare Clef（实验性）](docs/guide/zh-CN/configuration.md#cloudflare-clef实验性) | 给候选渠道打分并选路 |
 
 ## 支持的 AI 工具
 

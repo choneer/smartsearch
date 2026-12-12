@@ -94,6 +94,10 @@ Generated from current configuration metadata. Active keys appear below. Retired
 | Key | Purpose and conditions | Type / values | Default |
 | --- | --- | --- | --- |
 | `SMART_SEARCH_INTENT_ROUTER` | Jev selects a channel when available; local mode calls no router model. Ordinary search always uses one round. | `jev, local` | `jev` |
+| `SMART_SEARCH_JEV_PROVIDER` | Use Clef for routing, filtering and judgments with Cloudflare. No automatic provider switching. | `typesafe, cloudflare` | `typesafe` |
+| `SMART_SEARCH_JEV_CF_ACCOUNT_ID` | The 32-character hexadecimal account ID from the Cloudflare dashboard. | `text` | Not set |
+| `SMART_SEARCH_JEV_CF_API_TOKEN` | Token authorized to run Workers AI inference for the selected Cloudflare account. | `secret` | Not set |
+| `SMART_SEARCH_JEV_CF_MODEL` | All judgments use this model. Defaults to Flash without model fallback. | `clef-flash, clef-2, clef, clef-omni` | `clef-flash` |
 | `TYPESAFE_API_KEY` | Optional. The default uses Jev; without a key it selects a configured retrieval channel locally. | `secret` | Not set |
 | `TYPESAFE_API_URL` | TypeSafe base URL for JEV mode only. Defaults to https://api.typesafe.ai/v1; /systemone is added automatically. A relay that serves /v1/systemone also works. This is not a search-provider URL. | `url` | `https://api.typesafe.ai/v1` |
 | `TYPESAFE_MODEL` | TypeSafe model identifier for judging channels and evidence, separate from the main search model. Usually leave the default. | `text` | `jev-latest` |

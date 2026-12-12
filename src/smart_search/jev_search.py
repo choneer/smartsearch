@@ -528,7 +528,7 @@ async def plan(query: str, validation: str, *, allow_remote: bool = False, mode:
             }
         settings = replace(svc.config.jev_settings(), max_channels=1)
         if not settings.api_key:
-            return {**base, "ok": False, "error_type": "config_error", "error": source_message('TYPESAFE_API_KEY is not configured')}
+            return {**base, "ok": False, "error_type": "config_error", "error": settings.missing_credentials}
         client = JevClient(settings, time.monotonic() + settings.timeout, verify=svc.config.ssl_verify_enabled)
         selected, scores = await select_channels(client, query, candidates, evidence=[], history=[], validation=validation)
         return {
@@ -572,7 +572,8 @@ async def search(
         if extra_sources < 0:
             raise ValueError(source_message('extra_sources must not be negative'))
         if not settings.api_key and not local_mode and fallback == "off":
-            return failed("config_error", "TYPESAFE_API_KEY is not configured and fallback is off")
+            return failed("config_error", settings.missing_credentials if settings.provider == "cloudflare"
+                          else "TYPESAFE_API_KEY is not configured and fallback is off")
         if research_plan is not None:
             level = research_plan["intent_signals"]["breadth_depth_budget"]
             rounds, channels, results = {"quick": (2, 1, 3), "standard": (3, 2, 5), "deep": (10, 10, 20)}[level]
@@ -631,7 +632,9 @@ async def search(
     retrieval_deadline = budget.deadline - synthesis_reserved_seconds
     client.deadline = retrieval_deadline
     if not judge_available and not local_mode:
-        warnings.append("TYPESAFE_API_KEY is not configured; using local capability fallback without semantic verification.")
+        warnings.append(source_message("Clef credentials missing. Using local routing without semantic verification.")
+                        if settings.provider == "cloudflare" else
+                        "TYPESAFE_API_KEY is not configured; using local capability fallback without semantic verification.")
 
     async def execute_one(channel: dict, timeout: float) -> list[dict]:
         phase_start = time.time()

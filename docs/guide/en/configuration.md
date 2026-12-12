@@ -175,3 +175,11 @@ smart-search providers reset zhipu --format json
 smart-search providers reset --format json
 smart-search config set SMART_SEARCH_PROVIDER_COOLDOWN_SECONDS "0" --format json
 ```
+
+## Cloudflare Clef (experimental)
+
+In Providers → Intent routing, keep Jev routing and set the decision provider to `cloudflare`. Enter a Cloudflare account ID (`SMART_SEARCH_JEV_CF_ACCOUNT_ID`) and a scoped Workers AI token (`SMART_SEARCH_JEV_CF_API_TOKEN`) in the local settings. For automation, supply them through the environment. Set `SMART_SEARCH_JEV_PROVIDER=cloudflare` and optionally `SMART_SEARCH_JEV_CF_MODEL` to `clef-flash` (default), `clef-2`, `clef` or `clef-omni`.
+
+Run `smart-search route "FastAPI path parameters" --remote` with at least one retrieval channel configured to test a real decision. This consumes Workers AI quota. Queries, candidate descriptions and relevant evidence go to Cloudflare for judgments. The client uses the [Workers AI REST API](https://developers.cloudflare.com/workers-ai/concepts/decision-models/). It never switches models or borrows TypeSafe credentials. Local fallback still follows the existing fallback policy. Synthesis remains independent. Set the provider back to `typesafe` to restore the default.
+
+[Create a Cloudflare API token](https://dash.cloudflare.com/profile/api-tokens)

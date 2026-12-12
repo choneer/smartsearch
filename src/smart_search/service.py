@@ -977,7 +977,7 @@ def intent_router_status() -> dict[str, Any]:
         return {
             "mode": mode, "ok": True, "configured": configured,
             "effective_engine": "jev" if mode == "jev" and configured else "rules",
-            "model": settings.model, "timeout_seconds": settings.timeout,
+            "provider": settings.provider, "model": settings.model, "timeout_seconds": settings.timeout,
             "max_rounds": settings.max_rounds, "max_channels": settings.max_channels,
             "filter_results": settings.filter_results, "synthesize": settings.synthesis_mode,
             "degrades_to_rules": True, "error": "", "ordinary_search_rounds": 1,
